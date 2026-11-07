@@ -9,11 +9,13 @@
 
 <!-- semantic-release:current-release:end -->
 
-上述区块由 `semantic-release` 在正式发版时自动更新。后续版本完全根据当前发布标签之后的 Conventional Commits 计算，不要手工修改版本区块、`package.json` 版本号或 `CHANGELOG.md`。
+上述区块由 `semantic-release` 在正式发版时自动更新。后续版本完全根据当前发布标签之后的 Conventional Commits 计算；版本区块、`package.json` 版本号及 CHANGELOG 的新增发布条目由工具维护，不要手工增改发布版本、日期或撰写未发布的历史条目。
+
+已生成条目存在明确的引用错误时，先核对原提交，再单独纠正错误链接并在变更说明记录依据。例如将颜色误识别为 Issue 的引用可以勘误；这不用于增补发布条目或改写发布版本与日期。提交说明中的颜色值建议写为 `0x18181b` 等不会与 Issue 编号混淆的形式。
 
 ## 什么时候发版
 
-发版脚本要求 PowerShell 7.6 或更高版本（当前验证版本为 7.6.5）、Node.js 24.21.0 或更高版本及锁定的 pnpm 12.15.0；CI 使用 Node.js 26。脚本通过 `pwsh` 运行，不要求 Windows PowerShell。发版不是每次 push 自动执行，而是维护者需要发布时，在本地 `main` 分支手动运行：
+发版脚本要求 PowerShell 7.6 或更高版本（当前验证版本为 7.6.5）、Node.js 24.21.0 或更高版本及由 [`package.json`](../package.json) 的 `packageManager` 锁定的 pnpm；CI 使用 Node.js 26。脚本通过 `pwsh` 运行，不要求 Windows PowerShell。发版不是每次 push 自动执行，而是维护者需要发布时，在本地 `main` 分支手动运行：
 
 ```powershell
 .\release.ps1
@@ -84,6 +86,7 @@ WebKit 桌面冒烟测试覆盖图片上传与预览、真实 Worker 的图片 P
 
 - `main` 分支的 push 和所有 pull request 由 GitHub Actions 的 `CI / verify` 执行完整 CI；其他分支的普通 push 不触发该 workflow。
 - 本地提交继续执行 pre-commit 的 format/lint-staged 和 commit-msg 检查。
+- pre-commit 在 `lint-staged` 成功后执行暂存快照的文档影响检查；CI 的 `Check documentation impact` 按实际 PR/push 范围执行同一规则。需要更新的说明或无需更新的评估方式见 [修改指南](DEVELOPMENT.md#文档同步检查)。仅更新版本字段的发版提交由同步生成的本文件版本区块满足检查，其余依赖/脚本改动仍需正常评估。
 - 本地 push 继续直接执行 `vitest run`。
 - 正式发版前已经完成完整门禁，因此自动生成的 release commit 带 `[skip ci]`；semantic-release 推送时本地 pre-push hook 仍会再运行一次单元测试。
 

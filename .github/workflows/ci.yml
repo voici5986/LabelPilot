@@ -22,13 +22,29 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 1
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: Lint GitHub Actions workflow
+        shell: bash
+        run: |
+          set -euo pipefail
+          actionlint_version="1.7.12"
+          actionlint_sha256="8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+          actionlint_dir="$RUNNER_TEMP/actionlint"
+          actionlint_archive="$RUNNER_TEMP/actionlint.tar.gz"
+          mkdir -p "$actionlint_dir"
+          curl --fail --location --retry 3 --retry-all-errors \
+            "https://github.com/rhysd/actionlint/releases/download/v${actionlint_version}/actionlint_${actionlint_version}_linux_amd64.tar.gz" \
+            --output "$actionlint_archive"
+          echo "$actionlint_sha256  $actionlint_archive" | sha256sum --check --strict
+          tar -xzf "$actionlint_archive" -C "$actionlint_dir" actionlint
+          "$actionlint_dir/actionlint"
 
       - name: Setup pnpm and Node.js
         uses: pnpm/setup@a0881977cd8ea73b1ed212236c99ca10dcc80cf4 # v3.1.1
         with:
-          version: "12.15.0"
+          version: "12.18.0"
           runtime: node@26
           cache: true
           cache-dependency-path: pnpm-lock.yaml
@@ -45,6 +61,9 @@ jobs:
 
       - name: Check docs links
         run: pnpm run check:docs
+
+      - name: Check documentation impact
+        run: pnpm run check:docs-impact --ci
 
       - name: Test
         run: pnpm test

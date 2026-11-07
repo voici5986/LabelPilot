@@ -18,7 +18,7 @@
 ### Bug Fixes
 
 - 统一输入草稿与 Escape 语义并修正缩放与滑块显示细节 ([d6ed5d3](https://github.com/voici5986/LabelPilot/commit/d6ed5d3030466eceadca79438eb18059b8f3b26d))
-- 修复 Toast 溢出、校准刻度暗色对比与缩放滑杆语义 ([de66d94](https://github.com/voici5986/LabelPilot/commit/de66d94eeef19eb34b918ab1da5287a5a2f33db4)), closes [#18181b](https://github.com/voici5986/LabelPilot/issues/18181b)
+- 修复 Toast 溢出、校准刻度暗色对比与缩放滑杆语义 ([de66d94](https://github.com/voici5986/LabelPilot/commit/de66d94eeef19eb34b918ab1da5287a5a2f33db4))
 - 修复并发上传丢图、累计标签上限与生成期输入冻结 ([dd89b68](https://github.com/voici5986/LabelPilot/commit/dd89b68a4fa4bd01930c038acd08a653fb6a3278))
 - **release:** 更新发版脚本以支持 PowerShell 7.6 及添加无代理选项 ([bbefe39](https://github.com/voici5986/LabelPilot/commit/bbefe39c2e247bf7b71095a23df3ca044f9f8356))
 - **settings:** 避免打开菜单时抢走面板内已有焦点 ([3d4666d](https://github.com/voici5986/LabelPilot/commit/3d4666d15231aba10cde166748d9849d094cf732))

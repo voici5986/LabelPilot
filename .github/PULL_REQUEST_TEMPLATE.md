@@ -9,7 +9,10 @@
 
 ## 验收清单
 
-- [ ] `pnpm run format:check`、`pnpm run lint`、`pnpm test`、`pnpm run build` 通过
+- [ ] 按 [修改与验证指南](../docs/DEVELOPMENT.md) 运行相关检查；代码改动通过格式、lint、文档链接、单元测试与构建，注明验证范围与未验证事项
+- [ ] 文档影响检查通过；更新相关说明，或提交与当前源码对应的无需更新理由，并复核其内容
+- [ ] 涉及模块职责或关键契约：同步更新架构说明及修改入口；修复问题时补能防止复发的行为回归
+- [ ] 涉及持久化或 Worker 协议：验证兼容性、损坏/旧数据与失败恢复；重要长期决定记录背景、方案和代价
 - [ ] 涉及 UI/交互：相关 e2e 通过，并复核键盘、触摸、亮暗主题、中英文与 320px 内容宽度
 - [ ] 涉及布局/命中区：用浏览器测量验证，而不是只靠 class 断言
-- [ ] 涉及文档：设计规则变化同步 `docs/UI_DESIGN_SPEC.md`，执行状态与验证证据更新 `docs/UI_MAINTENANCE.md`
+- [ ] 涉及 UI 文档：设计规则变化同步 `docs/UI_DESIGN_SPEC.md`，相关 UI 执行证据更新 `docs/UI_MAINTENANCE.md`；任务状态以关联 Issue 为准

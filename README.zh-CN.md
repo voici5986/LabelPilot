@@ -4,7 +4,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-blue?style=flat-square&logo=typescript)
 ![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite)
 ![Tailwind](https://img.shields.io/badge/Tailwind_CSS-4-38B2AC?style=flat-square&logo=tailwind-css)
-![Version](https://img.shields.io/github/v/tag/voici5986/label-react?label=Version&color=green&style=flat-square)
+![Version](https://img.shields.io/github/v/tag/voici5986/LabelPilot?label=Version&color=green&style=flat-square)
 
 [English](./README.md) | **简体中文**
 
@@ -45,7 +45,7 @@
 
 ### 安装步骤
 
-使用 **Node.js 24.21.0 或更高版本**和锁定的 **pnpm 12.15.0**。CI 使用 Node.js 26，满足同一最低版本要求。
+使用 **Node.js 24.21.0 或更高版本**和由 [`package.json`](./package.json) 的 `packageManager` 锁定的 pnpm 版本。CI 使用 Node.js 26，满足同一最低版本要求。
 
 1. `pnpm install`
 2. `pnpm dev`
@@ -60,7 +60,7 @@
    - **Framework Preset**: Vite
    - **Build Command**: `pnpm build`
    - **Output Directory**: `dist`
-4. 设置 Vercel 环境变量 **`ENABLE_EXPERIMENTAL_COREPACK=1`**，启用平台 Corepack 支持，并确认所选构建环境支持 `packageManager` 指定的 **pnpm 12.15.0**。
+4. 设置 Vercel 环境变量 **`ENABLE_EXPERIMENTAL_COREPACK=1`**，启用平台 Corepack 支持，并确认所选构建环境支持 [`package.json`](./package.json) 的 `packageManager` 指定的 pnpm 版本。
 5. 点击 **Deploy**，检查构建日志并确认使用了锁定的 pnpm 版本。
 
 ### 发布流程
@@ -99,6 +99,10 @@ PNG 上传准入读取压缩文件的结构和尺寸，不创建全尺寸位图�
 PDF 支持 PNG/JPEG 图片、文本和二维码。可选的 jsPDF HTML/SVG 渲染器已替换为明确拒绝调用的桩，其依赖不能再绕过离线缓存门禁。Vercel 缓存头由 [vercel.json](./vercel.json) 定义，上线前仍需核对部署后的真实响应头。
 
 二维码内容按“内容前缀 + 标签文字”原样拼接。使用 URL 前缀时，请自行提供目标地址需要的 URL 编码；空格和中文仍是合法的二维码文本。
+
+## 开发与维护
+
+[架构说明](./docs/ARCHITECTURE.md) 介绍模块职责、数据流与关键契约；[修改与验证指南](./docs/DEVELOPMENT.md) 按修改目的提供实现和测试入口，并说明提交时及 CI 中的文档影响检查。[长期维护实施记录](./docs/MAINTENANCE_PLAN.md) 保留已完成的首批整理范围与验证证据。
 
 ## 📄 许可证
 

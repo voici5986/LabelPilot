@@ -1,9 +1,4 @@
 {
   "schemaVersion": 1,
-  "groups": {
-    "tooling": {
-      "sourceFingerprint": "478b2f6e7e4aa4ea258cdfedaf9c9950dd51c5e42d56d948ce164be39e18a116",
-      "reason": "本次仅提升依赖与锁文件版本，未改动工具链行为或流程约定，DEVELOPMENT、release 与 README 中的命令和门禁说明仍然准确"
-    }
-  }
+  "groups": {}
 }

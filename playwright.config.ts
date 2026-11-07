@@ -5,6 +5,8 @@ const chromiumChannel = process.env.CI ? "chromium" : "chrome";
 export default defineConfig({
   testDir: "./e2e",
   timeout: 60_000,
+  globalTimeout: process.env.CI ? 10 * 60_000 : undefined,
+  forbidOnly: !!process.env.CI,
   fullyParallel: false,
   workers: 1,
   reporter: process.env.CI ? "github" : "list",

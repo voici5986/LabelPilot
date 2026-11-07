@@ -4,7 +4,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-blue?style=flat-square&logo=typescript)
 ![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite)
 ![Tailwind](https://img.shields.io/badge/Tailwind_CSS-4-38B2AC?style=flat-square&logo=tailwind-css)
-![Version](https://img.shields.io/github/v/tag/voici5986/label-react?label=Version&color=green&style=flat-square)
+![Version](https://img.shields.io/github/v/tag/voici5986/LabelPilot?label=Version&color=green&style=flat-square)
 
 **English** | [简体中文](./README.zh-CN.md)
 
@@ -45,7 +45,7 @@ A modern, offline-capable web application for batch generating label PDF documen
 
 ### Installation
 
-Use Node.js **24.21.0 or newer** and the pinned **pnpm 12.15.0**. CI uses Node.js 26, which satisfies the same minimum.
+Use Node.js **24.21.0 or newer** and the pnpm version pinned in [`package.json`](./package.json) (`packageManager`). CI uses Node.js 26, which satisfies the same minimum.
 
 1. `pnpm install`
 2. `pnpm dev`
@@ -60,7 +60,7 @@ Configure and verify the build toolchain on Vercel before deploying.
    - **Framework Preset**: Vite
    - **Build Command**: `pnpm build`
    - **Output Directory**: `dist`
-4. Enable platform Corepack support with the Vercel environment variable **`ENABLE_EXPERIMENTAL_COREPACK=1`** and verify that the selected build environment supports **pnpm 12.15.0** from `packageManager`.
+4. Enable platform Corepack support with the Vercel environment variable **`ENABLE_EXPERIMENTAL_COREPACK=1`** and verify that the selected build environment supports the pnpm version pinned in [`package.json`](./package.json) (`packageManager`).
 5. Click **Deploy** and check the build logs to confirm the pinned pnpm version is used.
 
 ### Release process
@@ -99,6 +99,10 @@ PNG upload admission reads compressed-file structure and dimensions without crea
 The supported PDF inputs are PNG/JPEG images, text and QR codes. Optional jsPDF HTML/SVG renderers are replaced with explicit unsupported-feature stubs; their dependencies cannot silently bypass the offline cache guard. Vercel cache headers are defined in [vercel.json](./vercel.json); verify the deployed response headers before release.
 
 QR content is the literal prefix followed by the label text. When using a URL prefix, supply any URL encoding your destination requires; spaces and Unicode remain valid QR text.
+
+## Development and maintenance
+
+See the [architecture overview](./docs/ARCHITECTURE.md) for module responsibilities and shared contracts, and the [change and verification guide](./docs/DEVELOPMENT.md) for implementation and test entry points, including documentation impact checks at commit time and in CI. The [completed maintenance record](./docs/MAINTENANCE_PLAN.md) preserves the scope and validation of the initial maintenance work. These engineering references are written in Chinese.
 
 ## 📄 License
 

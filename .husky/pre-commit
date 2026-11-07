@@ -1,1 +1,1 @@
-lint-staged
+lint-staged && node scripts/check-docs-impact.mjs --staged
