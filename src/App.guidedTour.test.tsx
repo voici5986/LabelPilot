@@ -253,11 +253,22 @@ describe("App guided tour", () => {
     localStorage.setItem(TOUR_SEEN_KEY, "1");
     mount();
     await replay();
+    // Wait for replay's initial focus before intentionally moving it elsewhere.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        within(tour()).getByRole("button", { name: "Next" }),
+      ),
+    );
     const input = document.querySelector<HTMLInputElement>("aside input")!;
     input.focus();
     fireEvent.keyDown(input, { key: "Escape" });
     expect(tour()).toBeNull();
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    // Observe focus after the close handler's restoration frame has run.
+    await act(async () => {
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => resolve()),
+      );
+    });
     expect(document.activeElement).toBe(input);
   });
   it("opens mobile editing steps inside the modal root and returns to preview", async () => {

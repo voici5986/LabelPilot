@@ -65,31 +65,34 @@ export function GuidedTour({
     if (!semanticChange && !lostPortalFocus) return;
     // The sheet schedules its own entry focus. Run after that mount work and
     // recover a focused card replaced by a portal move, without taking inputs.
-    let focusFrame = 0;
+    const focusFrames: number[] = [];
     const frame = requestAnimationFrame(() => {
-      focusFrame = requestAnimationFrame(() => {
-        const active = document.activeElement;
-        const editing =
-          active instanceof HTMLElement &&
-          (active.matches("input, textarea, select") ||
-            active.isContentEditable);
-        if (editing && (!semanticChange || active !== initialActive)) return;
-        nextRef.current?.focus({ preventScroll: true });
-        focusedStep.current = step;
-      });
+      focusFrames.push(
+        requestAnimationFrame(() => {
+          const active = document.activeElement;
+          const editing =
+            active instanceof HTMLElement &&
+            (active.matches("input, textarea, select") ||
+              active.isContentEditable);
+          if (editing && (!semanticChange || active !== initialActive)) return;
+          nextRef.current?.focus({ preventScroll: true });
+          focusedStep.current = step;
+        }),
+      );
     });
     return () => {
       cancelAnimationFrame(frame);
-      cancelAnimationFrame(focusFrame);
+      for (const scheduled of focusFrames) cancelAnimationFrame(scheduled);
     };
   }, [open, step, portalHost]);
 
   useEffect(() => {
     if (!open) return;
-    let frame = 0;
-    let settleFrame = 0;
-    let observedTarget: HTMLElement | null = null;
-    let scrolledTarget: HTMLElement | null = null;
+    const frames = { measure: 0, settle: 0 };
+    const observed = {
+      target: null as HTMLElement | null,
+      scrolled: null as HTMLElement | null,
+    };
     const visibility = new MutationObserver(schedule);
     const visibilityNodes = new Set<Element>();
     const observedPopups = new Set<Element>();
@@ -134,21 +137,21 @@ export function GuidedTour({
         height: visual?.height ?? window.innerHeight,
       };
       const target = findVisibleTourTarget(step);
-      if (target !== observedTarget) {
-        if (observedTarget) resizeObserver?.unobserve(observedTarget);
-        observedTarget = target;
+      if (target !== observed.target) {
+        if (observed.target) resizeObserver?.unobserve(observed.target);
+        observed.target = target;
         if (target) resizeObserver?.observe(target);
       }
-      if (target && scrolledTarget !== target) {
-        scrolledTarget = target;
+      if (target && observed.scrolled !== target) {
+        observed.scrolled = target;
         target.scrollIntoView?.({
           block: "nearest",
           inline: "nearest",
           behavior: "instant",
         });
         // Re-read after sheet layout / scroll has been applied.
-        cancelAnimationFrame(settleFrame);
-        settleFrame = requestAnimationFrame(schedule);
+        cancelAnimationFrame(frames.settle);
+        frames.settle = requestAnimationFrame(schedule);
       }
       const card = cardRef.current?.getBoundingClientRect();
       const preview = findVisibleTourTarget("preview");
@@ -192,8 +195,8 @@ export function GuidedTour({
       );
     }
     function schedule() {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(measure);
+      cancelAnimationFrame(frames.measure);
+      frames.measure = requestAnimationFrame(measure);
     }
     if (cardRef.current) resizeObserver?.observe(cardRef.current);
     const mutations = new MutationObserver((records) => {
@@ -229,8 +232,8 @@ export function GuidedTour({
     window.visualViewport?.addEventListener("scroll", schedule);
     schedule();
     return () => {
-      cancelAnimationFrame(frame);
-      cancelAnimationFrame(settleFrame);
+      cancelAnimationFrame(frames.measure);
+      cancelAnimationFrame(frames.settle);
       resizeObserver?.disconnect();
       mutations.disconnect();
       visibility.disconnect();

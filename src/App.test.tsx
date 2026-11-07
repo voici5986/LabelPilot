@@ -10,12 +10,14 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import App from "./App";
+import { deferred } from "./test/deferred";
 import { AppError } from "./utils/appError";
 import { TOUR_SEEN_KEY } from "./utils/guidedTour";
 import { I18nProvider } from "./utils/i18n";
 import type { PdfProgressUpdate } from "./utils/pdfProgress";
 
 const generatePDF = vi.hoisted(() => vi.fn());
+const controlPanel = vi.hoisted(() => vi.fn());
 
 vi.mock("./utils/pdfGenerator", () => ({ generatePDF }));
 vi.mock("./components/Header", () => ({ Header: () => null }));
@@ -44,32 +46,25 @@ vi.mock("./components/ControlPanel", () => ({
     genPhase: string;
     onCancelPdf: () => void;
     isGenerating?: boolean;
-  }) => (
-    <>
-      <output aria-label="generation progress">
-        {genProgress}:{genPhase}
-      </output>
-      <button type="button" onClick={onCancelPdf}>
-        cancel
-      </button>
-      <output aria-label="generation status">{genStatus}</output>
-      <output aria-label="generation lock">{String(isGenerating)}</output>
-      <button type="button" onClick={onGeneratePdf}>
-        generate
-      </button>
-    </>
-  ),
+  }) => {
+    controlPanel({ onGeneratePdf });
+    return (
+      <>
+        <output aria-label="generation progress">
+          {genProgress}:{genPhase}
+        </output>
+        <button type="button" onClick={onCancelPdf}>
+          cancel
+        </button>
+        <output aria-label="generation status">{genStatus}</output>
+        <output aria-label="generation lock">{String(isGenerating)}</output>
+        <button type="button" onClick={onGeneratePdf}>
+          generate
+        </button>
+      </>
+    );
+  },
 }));
-
-function deferred() {
-  let resolve!: () => void;
-  let reject!: (error: unknown) => void;
-  const promise = new Promise<void>((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
-}
 
 describe("App PDF generation state", () => {
   beforeEach(() => {
@@ -77,6 +72,7 @@ describe("App PDF generation state", () => {
     localStorage.setItem(TOUR_SEEN_KEY, "1");
     vi.useFakeTimers();
     generatePDF.mockReset();
+    controlPanel.mockClear();
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: false,
       media: query,
@@ -93,6 +89,49 @@ describe("App PDF generation state", () => {
     cleanup();
     vi.useRealTimers();
     vi.unstubAllGlobals();
+  });
+
+  it("accepts one synchronous App callback request and allows a retry after completion", async () => {
+    const first = deferred();
+    const retry = deferred();
+    generatePDF
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(retry.promise);
+    render(
+      <I18nProvider>
+        <App />
+      </I18nProvider>,
+    );
+    const generate = controlPanel.mock.lastCall![0].onGeneratePdf as () => void;
+
+    // Reuse the same render's callback before React can commit either update.
+    act(() => {
+      generate();
+      generate();
+    });
+    expect(generatePDF).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText("generation status").textContent).toBe(
+      "generating",
+    );
+    expect(screen.getByLabelText("generation lock").textContent).toBe("true");
+
+    await act(async () => first.resolve());
+    expect(screen.getByLabelText("generation status").textContent).toBe(
+      "success",
+    );
+    expect(screen.getByLabelText("generation lock").textContent).toBe("false");
+
+    act(() => {
+      generate();
+    });
+    expect(generatePDF).toHaveBeenCalledTimes(2);
+    expect(screen.getByLabelText("generation status").textContent).toBe(
+      "generating",
+    );
+    await act(async () => retry.resolve());
+    expect(screen.getByLabelText("generation status").textContent).toBe(
+      "success",
+    );
   });
 
   it("does not let a previous success timer reset a new generation", async () => {

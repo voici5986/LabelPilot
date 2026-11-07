@@ -1,4 +1,17 @@
 {
   "schemaVersion": 1,
-  "groups": {}
+  "groups": {
+    "ui": {
+      "sourceFingerprint": "b8c2174774765a41aaa2b335c81a68fa0811f8877854a6a98c95a6b806f5a3ff",
+      "reason": "本次 ui 分组把 App 的生成调用边界接到 usePdfGeneration，并将 DPR 监听注册改为 AbortController 信号、导览动画帧编号收进 const 容器；导览步骤、焦点恢复、键盘、主题与响应式规则未变，UI 规范与中英文 README 的现有描述仍然准确。重复生成与焦点行为分别由 App 集成测试和导览回归覆盖。"
+    },
+    "generation": {
+      "sourceFingerprint": "34d91e3e4a15c61efdfbb59eed81b5608fe2ab2b23fd05909888912c916060e7",
+      "reason": "本次 generation 分组新增 usePdfGeneration 统一持有单次生成、状态、进度、取消、自动复位与卸载清理，并删除无引用的 GenerationState；取消、失败恢复、Worker 协议与输出契约未变，架构说明与修改指南的现有描述仍然准确。同步防重入与迟到结果由 hook 和 App 集成回归覆盖。"
+    },
+    "settings": {
+      "sourceFingerprint": "e3144bb0ab06d291f14e98801e34bad147d408f6e8e581cbf91010f2cc534014",
+      "reason": "本次 settings 分组把设置持久化与临时图片队列拆为 store 内部实现模块，useStore 保留统一对外入口；持久化字段、版本、迁移与合并语义、上传准入、累计像素及对象 URL 生命周期未变，架构说明与修改指南的现有描述仍然准确。"
+    }
+  }
 }

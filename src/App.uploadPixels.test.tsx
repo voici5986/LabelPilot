@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import App from "./App";
 import { useStore } from "./store/useStore";
+import { deferred } from "./test/deferred";
 import { createJpegWithMetadata } from "./test/jpegFixtures";
 import { createBudgetPng } from "./test/pngFixtures";
 import { I18nProvider } from "./utils/i18n";
@@ -41,13 +42,6 @@ vi.mock("./components/ControlPanel", () => ({
   },
 }));
 
-function deferred() {
-  let resolve!: () => void;
-  const promise = new Promise<void>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
 const readFiles = new Set<File>();
 const gates = new Map<File, ReturnType<typeof deferred>>();
 let decode: ReturnType<typeof vi.fn>;

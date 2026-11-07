@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import App from "./App";
 import { useStore } from "./store/useStore";
+import { deferred } from "./test/deferred";
 import { I18nProvider } from "./utils/i18n";
 
 const validateImageFiles = vi.hoisted(() => vi.fn());
@@ -59,14 +60,6 @@ vi.mock("./components/ControlPanel", () => ({
     </>
   ),
 }));
-
-function deferred() {
-  let resolve!: () => void;
-  const promise = new Promise<void>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
 
 beforeEach(() => {
   localStorage.clear();

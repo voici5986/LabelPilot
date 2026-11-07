@@ -12,11 +12,10 @@ import { PreviewPanel } from "./components/PreviewPanel";
 import { ReloadPrompt } from "./components/ReloadPrompt";
 import { Toast, type ToastType } from "./components/Toast";
 import { UsageGuide } from "./components/UsageGuide";
-import { useFrameProgress } from "./hooks/useFrameProgress";
 import { useGenerationReadiness } from "./hooks/useGenerationReadiness";
+import { usePdfGeneration } from "./hooks/usePdfGeneration";
 import { PERSIST_STORAGE_KEY, useStore } from "./store/useStore";
 import { AppError } from "./utils/appError";
-import type { GenerationStatus } from "./utils/generation";
 import {
   findVisibleTourTarget,
   getTourSteps,
@@ -26,7 +25,6 @@ import {
 } from "./utils/guidedTour";
 import { useI18n } from "./utils/i18nContext";
 import type { Translations } from "./utils/i18nContext";
-import { generatePDF } from "./utils/pdfGenerator";
 import {
   getCurrentScreenEnvironment,
   isCalibrationStale,
@@ -69,17 +67,45 @@ function App() {
     visible: false,
   });
 
-  const [genStatus, setGenStatus] = useState<GenerationStatus>("idle");
+  const showToast = useCallback((message: string, type: ToastType) => {
+    setToast((previous) => ({
+      eventId: previous.eventId + 1,
+      message,
+      type,
+      visible: true,
+    }));
+  }, []);
+
+  const getLocalizedError = useCallback(
+    (error: unknown) => {
+      if (error instanceof AppError) {
+        return t(error.code as keyof Translations, error.params);
+      }
+      return error instanceof Error ? error.message : String(error);
+    },
+    [t],
+  );
+
+  const handleGenerationError = useCallback(
+    (error: unknown) => {
+      showToast(`${t("gen_failed")}: ${getLocalizedError(error)}`, "error");
+    },
+    [getLocalizedError, showToast, t],
+  );
+  const handleGenerationCancelled = useCallback(() => {
+    showToast(t("generation_cancelled"), "warning");
+  }, [showToast, t]);
+
   const {
-    progress,
-    start: startProgress,
-    update: updateProgress,
-    finish: finishProgress,
-    cancel: cancelProgress,
-  } = useFrameProgress();
-  const { percent: genProgress, phase: genPhase } = progress;
-  const resetTimerRef = useRef<number | null>(null);
-  const generationControllerRef = useRef<AbortController | null>(null);
+    status: genStatus,
+    progress: { percent: genProgress, phase: genPhase },
+    generate,
+    cancel: handleCancelPdf,
+    isRunning,
+  } = usePdfGeneration({
+    onError: handleGenerationError,
+    onCancelled: handleGenerationCancelled,
+  });
 
   // 移动端编辑面板状态（<lg 生效）
   const [editOpen, setEditOpen] = useState(false);
@@ -168,12 +194,12 @@ function App() {
     [isMobile, tourHost],
   );
   const openTour = () => {
-    if (generationControllerRef.current) return;
+    if (isRunning()) return;
     const focus = guideLauncherRef.current;
     setGuideOpen(false);
     // Let the guide restore its launcher before capturing a new tour session.
     requestAnimationFrame(() => {
-      if (generationControllerRef.current) return;
+      if (isRunning()) return;
       tourSnapshotRef.current = { open: editOpen, full: editFull, focus };
       setTourStep(isMobile ? "edit" : "content");
       setEditOpen(false);
@@ -204,15 +230,6 @@ function App() {
     useState<CalibrationDialogSource | null>(null);
   // 每次打开对话框递增，用于强制重挂载以按当前校准值预填草稿
   const [calibrationNonce, setCalibrationNonce] = useState(0);
-
-  const showToast = useCallback((message: string, type: ToastType) => {
-    setToast((previous) => ({
-      eventId: previous.eventId + 1,
-      message,
-      type,
-      visible: true,
-    }));
-  }, []);
 
   const openCalibration = useCallback(
     (source: CalibrationDialogSource) => {
@@ -273,21 +290,25 @@ function App() {
     const handleVisibility = () => {
       if (!document.hidden) check();
     };
-    let mql: MediaQueryList | null = null;
+    // Abort detaches whichever registration is current, so no handle needs to be tracked.
+    const mqlRegistration = new AbortController();
     const registerMql = () => {
-      mql?.removeEventListener("change", handleMqlChange);
-      mql = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
-      mql.addEventListener("change", handleMqlChange);
+      window
+        .matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`)
+        .addEventListener("change", handleMqlChange, {
+          once: true,
+          signal: mqlRegistration.signal,
+        });
     };
-    const handleMqlChange = () => {
+    function handleMqlChange() {
       check();
-      registerMql();
-    };
+      if (!mqlRegistration.signal.aborted) registerMql();
+    }
     registerMql();
     window.addEventListener("focus", check);
     document.addEventListener("visibilitychange", handleVisibility);
     return () => {
-      mql?.removeEventListener("change", handleMqlChange);
+      mqlRegistration.abort();
       window.removeEventListener("focus", check);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
@@ -336,114 +357,32 @@ function App() {
     return () => media.removeEventListener("change", applyTheme);
   }, [theme]);
 
-  const getLocalizedError = useCallback(
-    (error: unknown) => {
-      if (error instanceof AppError) {
-        return t(error.code as keyof Translations, error.params);
-      }
-      return error instanceof Error ? error.message : String(error);
-    },
-    [t],
-  );
-
   const handleFilesSelect = useCallback(
     async (files: File[]) => {
-      if (generationControllerRef.current) return;
+      if (isRunning()) return;
       try {
         await useStore.getState().addImageFiles(files);
       } catch (error) {
         showToast(getLocalizedError(error), "error");
       }
     },
-    [showToast, getLocalizedError],
+    [showToast, getLocalizedError, isRunning],
   );
 
   const handleStartNumbering = useCallback(() => {
-    if (generationControllerRef.current) return;
+    if (isRunning()) return;
     useStore.getState().setAppMode("text");
     if (isMobile) {
       setEditOpen(true);
       if (tourActive) setTourStep("content");
     }
-  }, [isMobile, tourActive]);
+  }, [isMobile, tourActive, isRunning]);
 
   const handleGeneratePdf = async () => {
-    if (genStatus === "generating") return;
+    if (isRunning()) return;
     if (tourActive) endTour("generate");
-    if (resetTimerRef.current !== null) {
-      window.clearTimeout(resetTimerRef.current);
-      resetTimerRef.current = null;
-    }
-    const controller = new AbortController();
-    generationControllerRef.current = controller;
-    const run = startProgress({
-      percent: 0,
-      phase: appMode === "image" ? "reading" : "preparing",
-    });
-    try {
-      setGenStatus("generating");
-      await generatePDF(
-        config,
-        imageItems,
-        appMode,
-        textConfig,
-        (update) => {
-          updateProgress(run, update);
-        },
-        { signal: controller.signal },
-      );
-      if (generationControllerRef.current !== controller) return;
-      finishProgress(run);
-      setGenStatus("success");
-      // Auto reset after 2.5s
-      if (resetTimerRef.current !== null) {
-        window.clearTimeout(resetTimerRef.current);
-      }
-      resetTimerRef.current = window.setTimeout(() => {
-        resetTimerRef.current = null;
-        cancelProgress();
-        setGenStatus("idle");
-      }, 2500);
-    } catch (e) {
-      if (generationControllerRef.current !== controller) return;
-      cancelProgress();
-      if (e instanceof AppError && e.code === "generation_cancelled") {
-        setGenStatus("idle");
-        startProgress({ percent: 0, phase: "preparing" });
-        showToast(t("generation_cancelled"), "warning");
-        return;
-      }
-      setGenStatus("error");
-      showToast(`${t("gen_failed")}: ${getLocalizedError(e)}`, "error");
-      if (resetTimerRef.current !== null) {
-        window.clearTimeout(resetTimerRef.current);
-      }
-      resetTimerRef.current = window.setTimeout(() => {
-        resetTimerRef.current = null;
-        cancelProgress();
-        setGenStatus("idle");
-      }, 3000);
-    } finally {
-      if (generationControllerRef.current === controller) {
-        generationControllerRef.current = null;
-      }
-    }
+    await generate({ config, imageItems, appMode, textConfig });
   };
-
-  const handleCancelPdf = () => {
-    cancelProgress();
-    generationControllerRef.current?.abort();
-  };
-
-  useEffect(() => {
-    return () => {
-      if (resetTimerRef.current !== null) {
-        window.clearTimeout(resetTimerRef.current);
-      }
-      generationControllerRef.current?.abort();
-      generationControllerRef.current = null;
-    };
-  }, []);
 
   return (
     <div className="safe-area-app flex h-dvh flex-col overflow-hidden bg-background text-text-main selection:bg-brand-primary/20">

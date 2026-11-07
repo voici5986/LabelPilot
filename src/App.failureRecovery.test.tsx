@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import App from "./App";
 import { useStore } from "./store/useStore";
+import { deferred } from "./test/deferred";
 import { AppError } from "./utils/appError";
 import { I18nProvider } from "./utils/i18n";
 
@@ -33,16 +34,6 @@ vi.mock("./components/CalibrationDialog", () => ({
   CalibrationDialog: () => null,
 }));
 vi.mock("./components/ReloadPrompt", () => ({ ReloadPrompt: () => null }));
-
-function deferred() {
-  let resolve!: () => void;
-  let reject!: (error: unknown) => void;
-  const promise = new Promise<void>((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
-}
 
 describe("App visible PDF failure recovery", () => {
   beforeEach(() => {
