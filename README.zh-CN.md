@@ -45,7 +45,7 @@
 
 ### 安装步骤
 
-使用 **Node.js 24.21.0 或更高版本**和由 [`package.json`](./package.json) 的 `packageManager` 锁定的 pnpm 版本。CI 使用 Node.js 26，满足同一最低版本要求。
+使用 **Node.js 26.13.0 或更高版本**和由 [`package.json`](./package.json) 的 `packageManager` 锁定的 pnpm 版本。CI 安装 Node.js 26 的最新版本，满足同一最低版本要求。
 
 1. `pnpm install`
 2. `pnpm dev`

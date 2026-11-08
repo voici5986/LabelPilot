@@ -45,7 +45,7 @@ A modern, offline-capable web application for batch generating label PDF documen
 
 ### Installation
 
-Use Node.js **24.21.0 or newer** and the pnpm version pinned in [`package.json`](./package.json) (`packageManager`). CI uses Node.js 26, which satisfies the same minimum.
+Use Node.js **26.13.0 or newer** and the pnpm version pinned in [`package.json`](./package.json) (`packageManager`). CI installs the latest Node.js 26 release, which satisfies the same minimum.
 
 1. `pnpm install`
 2. `pnpm dev`
