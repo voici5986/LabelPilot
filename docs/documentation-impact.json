@@ -14,8 +14,8 @@
       "reason": "本次 settings 分组把设置持久化与临时图片队列拆为 store 内部实现模块，useStore 保留统一对外入口；持久化字段、版本、迁移与合并语义、上传准入、累计像素及对象 URL 生命周期未变，架构说明与修改指南的现有描述仍然准确。"
     },
     "tooling": {
-      "sourceFingerprint": "baa26b21738d9e60f3e08d56665c5301c04cbaf701f2a50e50fa933bd0763010",
-      "reason": "本次仅提升 framer-motion、lucide-react、zustand、tailwindcss、@tailwindcss/postcss、oxfmt、oxlint 的依赖版本并同步锁文件，未改动源码、脚本、工作流与钩子；开发指南、发布说明与中英文 README 记录的命令、门禁和流程仍然准确。本地 Node 26.13.0 + pnpm 12.18.0 下 pnpm install --frozen-lockfile、oxfmt --check（184 文件全合规）、oxlint（0 错误）与 vitest（60 文件 587 用例）全部通过。"
+      "sourceFingerprint": "f9d3831862b086ac88c01e6e3cdada232571f7d8156843172964ccf11c399195",
+      "reason": "本次 tooling 分组仅提升 packageManager 至 pnpm 12.21.0、收紧运行时与开发依赖版本区间并同步锁文件，未改动脚本、工作流、钩子、命令与发布流程；开发指南、发布说明与中英文 README 的现有描述仍然准确，无需修改文档。"
     }
   }
 }
