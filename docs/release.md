@@ -45,8 +45,10 @@
 
 - `fix:`、`fix(scope):`、`perf:` 或 revert：patch，例如 `1.3.0` → `1.3.1`。
 - `feat:` 或 `feat(scope):`：minor，例如 `1.3.0` → `1.4.0`。
-- `type!:` 或正文中的 `BREAKING CHANGE:`：major，例如 `1.3.0` → `2.0.0`。
+- `type!:`（标题中的 `!`）或脚注中顶格书写的 `BREAKING CHANGE:`：major，例如 `1.3.0` → `2.0.0`。
 - 不含 breaking-change 标记时，`chore:`、`docs:`、`refactor:`、`test:`、`style:`、`build:`、`ci:` 等默认不发版。
+
+`BREAKING CHANGE:` 脚注必须从行首开始书写，前面不能带空格或缩进；版本分析不会把缩进的脚注识别为破坏性变更。
 
 `deps:` 不是默认 Conventional Commit 类型，`chore(deps):` 本身也不会自动发布（包含 `BREAKING CHANGE:` 时除外）。需要随依赖修复发布时，请使用类似：
 
