@@ -39,3 +39,4 @@ dist
 docs/reviews/
 docs/design/
 docs/prototypes/
+/.winc/run.json
