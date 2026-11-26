@@ -14,8 +14,8 @@
       "reason": "本次 settings 分组把设置持久化与临时图片队列拆为 store 内部实现模块，useStore 保留统一对外入口；持久化字段、版本、迁移与合并语义、上传准入、累计像素及对象 URL 生命周期未变，架构说明与修改指南的现有描述仍然准确。"
     },
     "tooling": {
-      "sourceFingerprint": "f0ffb398e29e14ad2a2d05dead1da72c21a83fc1dfc2705f53b33a0cbec8bfcc",
-      "reason": "本次 tooling 分组仅在 .gitignore 增加仓库根目录 /.winc/run.json 的忽略规则，未改动脚本、工作流、钩子、命令与发布流程；开发指南、发布说明与中英文 README 的现有描述仍然准确，无需修改文档。"
+      "sourceFingerprint": "56e849b643d4d3e2dc262655e3a1ef2e427a0c835714bb66bf8ce31da9fd9b76",
+      "reason": "本次 tooling 分组仅更新 package.json 的 packageManager（pnpm 12.21.0→12.23.0）与 7 项直接依赖版本，并同步 pnpm-lock.yaml；engines、脚本、Git hooks、CI 与发布步骤未改动，版本数值仍以代码和锁文件为准，开发指南、发布流程及中英文 README 记录的命令与流程保持准确，无需调整说明。已通过 format:check、lint、check:docs、587 项单测、生产构建与预缓存、PDF 可选渲染检查和 58 项 Playwright 测试。"
     }
   }
 }
