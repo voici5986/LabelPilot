@@ -180,26 +180,22 @@ async function assertGeometry(
             from.x <= card.right + tolerance;
           if (!onVertical && !onHorizontal)
             return "arrow origin is detached from the actual card boundary";
-          if (
-            !(
-              tip.x < card.left ||
-              tip.x > card.right ||
-              tip.y < card.top ||
-              tip.y > card.bottom
-            )
-          ) {
+          if (!(
+            tip.x < card.left ||
+            tip.x > card.right ||
+            tip.y < card.top ||
+            tip.y > card.bottom
+          )) {
             return "arrow tip is covered by the card";
           }
           if (Math.hypot(tip.x - from.x, tip.y - from.y) < 16)
             return "ordinary arrow is too short";
-          if (
-            !(
-              tip.x > visible.left &&
-              tip.x < visible.right &&
-              tip.y > visible.top &&
-              tip.y < visible.bottom
-            )
-          ) {
+          if (!(
+            tip.x > visible.left &&
+            tip.x < visible.right &&
+            tip.y > visible.top &&
+            tip.y < visible.bottom
+          )) {
             return "arrow tip lies outside actual clipped target interior";
           }
           return "valid";

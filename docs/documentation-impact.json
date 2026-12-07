@@ -14,8 +14,8 @@
       "reason": "本次 settings 分组把设置持久化与临时图片队列拆为 store 内部实现模块，useStore 保留统一对外入口；持久化字段、版本、迁移与合并语义、上传准入、累计像素及对象 URL 生命周期未变，架构说明与修改指南的现有描述仍然准确。"
     },
     "tooling": {
-      "sourceFingerprint": "5d40179e29787f18538f9558308098d6151e0d9db05f698beb37e2a0bd9941ae",
-      "reason": "本次 tooling 分组仅把 lucide-react 从 ^1.79.0 提升到 ^1.88.0 并同步锁文件中的解析版本；未改动脚本、钩子、CI 与发布步骤，版本数值仍以代码和锁文件为准，现有开发指南、发布流程及中英文 README 仍然准确。已通过 tsc -b、587 项单测与生产构建。"
+      "sourceFingerprint": "f50ea58b898d9b61fa1b4ffffc4ab973d0548fcfa91514f5626cc0fa12eeffb9",
+      "reason": "本次 tooling 分组把 packageManager 从 pnpm 12.23.0 升至 12.26.0，升级 12 项开发依赖并同步锁文件，按 oxfmt 0.81.0 新排版规则整理 e2e/guided-tour.spec.ts，并把 lint-staged 命令改为 node 直接调用 oxlint/oxfmt 包入口以兼容 pnpm 12.26 的 bin shim；脚本语义、CI 与发布步骤未改，版本数值仍以代码和锁文件为准，现有开发指南、发布流程及中英文 README 仍然准确。最终验证通过 format:check、lint、check:docs、587 项单测、tsc -b、生产构建、预缓存、PDF 可选检查与 58 项 Playwright。"
     }
   }
 }
