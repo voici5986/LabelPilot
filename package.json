@@ -34,7 +34,7 @@
     ]
   },
   "dependencies": {
-    "framer-motion": "^14.14.0",
+    "framer-motion": "^15.0.1",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.79.0",
     "qrcode": "^1.5.4",

@@ -14,8 +14,8 @@
       "reason": "本次 settings 分组把设置持久化与临时图片队列拆为 store 内部实现模块，useStore 保留统一对外入口；持久化字段、版本、迁移与合并语义、上传准入、累计像素及对象 URL 生命周期未变，架构说明与修改指南的现有描述仍然准确。"
     },
     "tooling": {
-      "sourceFingerprint": "56e849b643d4d3e2dc262655e3a1ef2e427a0c835714bb66bf8ce31da9fd9b76",
-      "reason": "本次 tooling 分组仅更新 package.json 的 packageManager（pnpm 12.21.0→12.23.0）与 7 项直接依赖版本，并同步 pnpm-lock.yaml；engines、脚本、Git hooks、CI 与发布步骤未改动，版本数值仍以代码和锁文件为准，开发指南、发布流程及中英文 README 记录的命令与流程保持准确，无需调整说明。已通过 format:check、lint、check:docs、587 项单测、生产构建与预缓存、PDF 可选渲染检查和 58 项 Playwright 测试。"
+      "sourceFingerprint": "2c829bbdf10e9c11d82a823cbb27fc95ee07060dfa3cb6baf303fd55d3e02c1e",
+      "reason": "本次 tooling 分组仅把 framer-motion 从 ^14.14.0 提升到 ^15.0.1 并同步 motion-dom/motion-utils 与 tslib 可选标记；未改动脚本、钩子、CI 与发布步骤，版本数值仍以代码和锁文件为准，现有开发指南、发布流程及中英文 README 仍然准确。已通过 tsc -b、587 项单测、生产构建与预缓存检查。"
     }
   }
 }
