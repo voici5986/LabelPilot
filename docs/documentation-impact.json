@@ -14,8 +14,8 @@
       "reason": "本次 settings 分组把设置持久化与临时图片队列拆为 store 内部实现模块，useStore 保留统一对外入口；持久化字段、版本、迁移与合并语义、上传准入、累计像素及对象 URL 生命周期未变，架构说明与修改指南的现有描述仍然准确。"
     },
     "tooling": {
-      "sourceFingerprint": "2c829bbdf10e9c11d82a823cbb27fc95ee07060dfa3cb6baf303fd55d3e02c1e",
-      "reason": "本次 tooling 分组仅把 framer-motion 从 ^14.14.0 提升到 ^15.0.1 并同步 motion-dom/motion-utils 与 tslib 可选标记；未改动脚本、钩子、CI 与发布步骤，版本数值仍以代码和锁文件为准，现有开发指南、发布流程及中英文 README 仍然准确。已通过 tsc -b、587 项单测、生产构建与预缓存检查。"
+      "sourceFingerprint": "5d40179e29787f18538f9558308098d6151e0d9db05f698beb37e2a0bd9941ae",
+      "reason": "本次 tooling 分组仅把 lucide-react 从 ^1.79.0 提升到 ^1.88.0 并同步锁文件中的解析版本；未改动脚本、钩子、CI 与发布步骤，版本数值仍以代码和锁文件为准，现有开发指南、发布流程及中英文 README 仍然准确。已通过 tsc -b、587 项单测与生产构建。"
     }
   }
 }
