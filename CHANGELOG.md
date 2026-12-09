@@ -1,3 +1,9 @@
+# [1.6.0](https://github.com/voici5986/LabelPilot/compare/v1.5.0...v1.6.0) (2026-12-09)
+
+### Features
+
+- 新增首次使用引导与箭头操作导览 ([51d22ed](https://github.com/voici5986/LabelPilot/commit/51d22eda19a6f751d98bb5107c817c55dcdfb15e))
+
 # [1.5.0](https://github.com/voici5986/LabelPilot/compare/v1.4.0...v1.5.0) (2026-10-11)
 
 ### Bug Fixes
