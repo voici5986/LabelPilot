@@ -86,7 +86,8 @@ WebKit 桌面冒烟测试覆盖图片上传与预览、真实 Worker 的图片 P
 
 ## CI 与 Git hooks
 
-- `main` 分支的 push 和所有 pull request 由 GitHub Actions 的 `CI / verify` 执行完整 CI；其他分支的普通 push 不触发该 workflow。
+- `main` 分支的 push 和所有 pull request 由 GitHub Actions 的 `CI / verify` 执行 actionlint、格式与 lint、文档链接和影响检查、单元测试、生产构建、PDF 离线能力检查及 Playwright 浏览器回归；其他分支的普通 push 不触发该 workflow。
+- CI 使用 Node.js 26 的最新版本，pnpm 版本从 `package.json` 的 `packageManager` 读取；依赖通过 frozen lockfile 安装。第三方 Actions 固定到完整 commit SHA，版本更新由每周分组的 [Dependabot 配置](../.github/dependabot.yml) 管理。
 - 本地提交继续执行 pre-commit 的 format/lint-staged 和 commit-msg 检查。
 - pre-commit 在 `lint-staged` 成功后执行暂存快照的文档影响检查；CI 的 `Check documentation impact` 按实际 PR/push 范围执行同一规则。需要更新的说明或无需更新的评估方式见 [修改指南](DEVELOPMENT.md#文档同步检查)。仅更新版本字段的发版提交由同步生成的本文件版本区块满足检查，其余依赖/脚本改动仍需正常评估。
 - 本地 push 继续直接执行 `vitest run`。
