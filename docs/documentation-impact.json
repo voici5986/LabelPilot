@@ -14,8 +14,8 @@
       "reason": "本次 settings 分组把设置持久化与临时图片队列拆为 store 内部实现模块，useStore 保留统一对外入口；持久化字段、版本、迁移与合并语义、上传准入、累计像素及对象 URL 生命周期未变，架构说明与修改指南的现有描述仍然准确。"
     },
     "tooling": {
-      "sourceFingerprint": "0cf2e60b9ac34e35fed9247a1ba0f757f8cf92a87c7dd7eb07c3a6a6cde433ce",
-      "reason": "本次仅升级开发依赖 lint-staged、oxfmt、oxlint 并同步锁文件；现有开发指南已说明依赖升级的审查与验证要求，CI 和本地工具使用方式未改变，因此无需调整说明。"
+      "sourceFingerprint": "daa21f4210c76c0bf9c3ca3889423ca1291375ee3b62b1fb643f54f0d1544d45",
+      "reason": "本次仅升级 pnpm 12.26.0 → 12.28.0、framer-motion 15.0.1 → 15.0.2、lucide-react 1.88.0 → 1.89.0、semantic-release 26.0.1 → 26.0.2、vite 8.4.1 → 8.4.2 并同步 pnpm-lock.yaml 的传递依赖；package.json 的版本约束仍是原有区间收紧，engines 与命令脚本、hooks、CI 配置未变，开发指南、发布流程与中英文 README 的安装、验证和发版说明仍准确，无需改动说明文档。"
     }
   }
 }
