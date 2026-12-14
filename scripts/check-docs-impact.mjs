@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 
 export const policy = {
   ui: ["docs/UI_DESIGN_SPEC.md", "README.md", "README.zh-CN.md"],
@@ -187,6 +188,94 @@ function read(snapshot, file, cwd, mode, ref) {
         false,
       );
 }
+
+/** @param {unknown} before @param {unknown} after */
+function ordinaryVersionUpdate(before, after) {
+  if (
+    typeof before !== "string" ||
+    typeof after !== "string" ||
+    before === after
+  )
+    return false;
+  const version = /^([~^]?)(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
+  const previous = version.exec(before);
+  return previous !== null && previous[1] === version.exec(after)?.[1];
+}
+
+/** @param {unknown} value @returns {value is Record<string, unknown>} */
+function isObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+/** @param {string} before @param {string} after @returns {"tooling" | "release" | null} */
+function packageGroup(before, after) {
+  const previous = JSON.parse(before);
+  const current = JSON.parse(after);
+  if (!isObject(previous) || !isObject(current)) return "tooling";
+  const { version: oldVersion, ...oldFields } = previous;
+  const { version: newVersion, ...newFields } = current;
+  if (!isDeepStrictEqual(oldVersion, newVersion))
+    return isDeepStrictEqual(oldFields, newFields) ? "release" : "tooling";
+
+  // Undo only recognized updates in the parsed copy. Additions, removals,
+  // moves between sections and changes to any other field remain visible.
+  for (const field of ["dependencies", "devDependencies"]) {
+    const from = oldFields[field];
+    const to = newFields[field];
+    if (!isObject(from) || !isObject(to)) continue;
+    for (const [name, spec] of Object.entries(from)) {
+      if (ordinaryVersionUpdate(spec, to[name])) to[name] = spec;
+    }
+  }
+  return isDeepStrictEqual(oldFields, newFields) ? null : "tooling";
+}
+
+/**
+ * Recognize simple top-level settings and two-space scalar mappings only.
+ * Read the entire file so a scalar body cannot masquerade as overrides.
+ * @param {string} before @param {string} after
+ */
+function overrideVersionsOnly(before, after) {
+  const oldLines = before.split(/\r?\n/);
+  const newLines = after.split(/\r?\n/);
+  if (oldLines.length !== newLines.length) return false;
+  const seen = new Set();
+  let section = "";
+  let changed = false;
+  // Keep the selector and trailing comment separate from the version.
+  // YAML reserves a leading @, so scoped package names need quotes.
+  const item =
+    /^(?<prefix>  (?!@)(["']?)(?<name>[\w@./][\w@./~^=<>+-]*)\2: +)(["']?)(?<spec>[\w.^~+-]+)\4(?<suffix> *| +#.*)$/;
+  for (const [index, line] of oldLines.entries()) {
+    const next = newLines[index];
+    if (line === next && /^ *(?:#.*)?$/.test(line)) continue;
+    const root = /^([A-Za-z][\w-]*):(?: +([\w.]+))?(?: +#.*)? *$/.exec(line);
+    if (root) {
+      if (line !== next || seen.has(root[1])) return false;
+      seen.add(root[1]);
+      section = root[2] ? "" : root[1];
+      continue;
+    }
+    const entry = item.exec(line)?.groups;
+    if (!section || !entry) return false;
+    const key = `${section}:${entry.name}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    if (line === next) continue;
+    const updated = item.exec(next)?.groups;
+    if (
+      section !== "overrides" ||
+      !updated ||
+      entry.prefix !== updated.prefix ||
+      entry.suffix !== updated.suffix ||
+      !ordinaryVersionUpdate(entry.spec, updated.spec)
+    )
+      return false;
+    changed = true;
+  }
+  return changed;
+}
+
 /**
  * Recognize only an indentation-based YAML subset. Unknown syntax fails closed;
  * block scalar bodies and multiline scalars must never become workflow keys.
@@ -291,20 +380,18 @@ function actionRevisionsOnly(before, after) {
 function records(content) {
   if (content === null) return { schemaVersion: 1, groups: {} };
   const value = JSON.parse(content);
-  const object = (/** @type {unknown} */ v) =>
-    v !== null && typeof v === "object" && !Array.isArray(v);
   if (
-    !object(value) ||
+    !isObject(value) ||
     Object.keys(value).sort().join() !== "groups,schemaVersion" ||
     value.schemaVersion !== 1 ||
-    !object(value.groups)
+    !isObject(value.groups)
   )
     throw new Error("Invalid documentation-impact.json schema.");
   for (const [group, entry] of Object.entries(value.groups)) {
     const e = /** @type {Assessment} */ (entry);
     if (
       !Object.hasOwn(policy, group) ||
-      !object(e) ||
+      !isObject(e) ||
       Object.keys(e).sort().join() !== "reason,sourceFingerprint" ||
       typeof e.reason !== "string" ||
       e.reason.trim().length < 20 ||
@@ -313,7 +400,7 @@ function records(content) {
     )
       throw new Error(`Invalid assessment for ${group}.`);
   }
-  return value;
+  return /** @type {RecordFile} */ (value);
 }
 
 /**
@@ -435,43 +522,26 @@ export function run(
     (file) =>
       JSON.stringify(before.get(file)) !== JSON.stringify(after.get(file)),
   );
-  let versionOnly = false;
-  if (
-    changed.includes("package.json") &&
-    before.has("package.json") &&
-    after.has("package.json")
-  ) {
-    const oldPackage = JSON.parse(
-      read(before, "package.json", cwd, "range", baseRef) ?? "",
-    );
-    const newPackage = JSON.parse(
-      read(after, "package.json", cwd, mode, headRef) ?? "",
-    );
-    const oldVersion = oldPackage.version;
-    const newVersion = newPackage.version;
-    delete oldPackage.version;
-    delete newPackage.version;
-    versionOnly =
-      oldVersion !== newVersion &&
-      JSON.stringify(oldPackage) === JSON.stringify(newPackage);
-  }
   /** @param {string} file */
   const groupFor = (file) => {
     const oldEntry = before.get(file);
     const newEntry = after.get(file);
     if (
-      /^\.github\/workflows\/[^/]+\.ya?ml$/.test(file) &&
-      oldEntry?.type === "blob" &&
-      newEntry?.type === "blob" &&
-      oldEntry.mode === newEntry.mode &&
-      ["100644", "100755"].includes(newEntry.mode) &&
-      actionRevisionsOnly(
-        read(before, file, cwd, "range", baseRef) ?? "",
-        read(after, file, cwd, mode, headRef) ?? "",
-      )
+      oldEntry?.type !== "blob" ||
+      newEntry?.type !== "blob" ||
+      oldEntry.mode !== newEntry.mode ||
+      !["100644", "100755"].includes(newEntry.mode)
     )
-      return null;
-    return file === "package.json" && versionOnly ? "release" : classify(file);
+      return classify(file);
+    if (file === "pnpm-lock.yaml") return null;
+    const workflow = /^\.github\/workflows\/[^/]+\.ya?ml$/.test(file);
+    if (file !== "package.json" && file !== "pnpm-workspace.yaml" && !workflow)
+      return classify(file);
+    const previous = read(before, file, cwd, "range", baseRef) ?? "";
+    const current = read(after, file, cwd, mode, headRef) ?? "";
+    if (file === "package.json") return packageGroup(previous, current);
+    const exempt = workflow ? actionRevisionsOnly : overrideVersionsOnly;
+    return exempt(previous, current) ? null : classify(file);
   };
   /** @param {string} group */
   const fingerprint = (group) =>

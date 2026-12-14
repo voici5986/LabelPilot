@@ -17,6 +17,27 @@ const temporaryDirectories = [];
 const explanation =
   "Internal cleanup preserves the documented external behavior.";
 const recordPath = "docs/documentation-impact.json";
+const manifest = {
+  version: "1.0.0",
+  packageManager: "pnpm@12.0.0",
+  engines: { node: ">=24", pnpm: ">=12" },
+  scripts: { test: "vitest" },
+  dependencies: { app: "^1.0.0", fixed: "1.0.0" },
+  devDependencies: { test: "~1.0.0" },
+};
+const upgraded = {
+  ...manifest,
+  dependencies: { fixed: "1.1.0", app: "^2.0.0" },
+  devDependencies: { test: "~1.0.1" },
+};
+const workspace = `allowBuilds:
+  esbuild: true
+minimumReleaseAge: 60
+overrides:
+  "workbox-build>glob": "15.0.3"
+  other: ^1.0.0
+  '@scope/tool': ~2.0.0 # scoped
+`;
 /** @param {string} cwd */
 function save(cwd) {
   git(cwd, "add", "-A");
@@ -86,6 +107,162 @@ afterEach(() => {
 
 // Real Git subprocesses are slower on Windows than in-memory unit tests.
 describe("documentation impact snapshots", { timeout: 30_000 }, () => {
+  it("exempts existing package and override updates in each snapshot independently", () => {
+    const cwd = fixture();
+    write(cwd, "package.json", JSON.stringify(manifest));
+    write(cwd, "pnpm-workspace.yaml", workspace);
+    write(cwd, "pnpm-lock.yaml", "packages: {}\n");
+    const base = save(cwd);
+    write(cwd, "package.json", JSON.stringify(upgraded, null, 2));
+    write(
+      cwd,
+      "pnpm-workspace.yaml",
+      workspace
+        .replace("15.0.3", "16.0.0")
+        .replace("^1.0.0", "^1.1.0")
+        .replace("~2.0.0", "~2.0.1")
+        .replaceAll("\n", "\r\n"),
+    );
+    write(cwd, "pnpm-lock.yaml", "packages: {app@2.0.0: {}}\n");
+    expect(run([], cwd)).toContain("passed (0 affected");
+    git(cwd, "add", "-A");
+    write(cwd, "package.json", JSON.stringify({ ...upgraded, scripts: {} }));
+    expect(() => run([], cwd)).toThrow("tooling:");
+    expect(run(["--staged"], cwd)).toContain("passed (0 affected");
+    git(cwd, "commit", "-qm", "versions only");
+    const head = git(cwd, "rev-parse", "HEAD");
+    expect(run(["--base", base, "--head", head], cwd)).toContain(
+      "passed (0 affected",
+    );
+    expect(ci(cwd, "push", { before: base, after: head })).toContain(
+      "passed (0 affected",
+    );
+    expect(
+      ci(cwd, "pull_request", {
+        pull_request: { base: { sha: base }, head: { sha: head } },
+      }),
+    ).toContain("passed (0 affected");
+  });
+
+  it("ignores JSON formatting and key order while preserving release and configuration checks", () => {
+    const cwd = fixture();
+    const file = "package.json";
+    write(cwd, file, JSON.stringify(manifest));
+    save(cwd);
+    const reordered = Object.fromEntries(Object.entries(manifest).reverse());
+    write(cwd, file, JSON.stringify(reordered, null, 4));
+    expect(run([], cwd)).toContain("passed (0 affected");
+    write(cwd, file, JSON.stringify({ ...reordered, version: "1.0.1" }));
+    expect(() => run([], cwd)).toThrow("release:");
+    for (const change of [
+      { version: "1.0.1" },
+      { scripts: { test: "different" } },
+      { packageManager: "pnpm@12.1.0" },
+      { engines: { ...manifest.engines, node: ">=26" } },
+      { engines: { ...manifest.engines, pnpm: ">=13" } },
+      { dependencies: { ...manifest.dependencies, added: "1.0.0" } },
+      { devDependencies: {} },
+      { devDependencies: { renamed: "~1.0.0" } },
+      {
+        devDependencies: {},
+        dependencies: { ...manifest.dependencies, test: "~1.0.0" },
+      },
+      ...[
+        "2.0.0",
+        "latest",
+        "*",
+        "git+https://example.org/app.git",
+        "file:../app",
+        "npm:other@1.0.0",
+      ].map((app) => ({ dependencies: { ...manifest.dependencies, app } })),
+    ]) {
+      write(cwd, file, JSON.stringify({ ...upgraded, ...change }));
+      expect(() => run([], cwd), JSON.stringify(change)).toThrow("tooling:");
+    }
+  });
+
+  it("requires review for changed override selectors, workspace policies and ambiguous YAML", () => {
+    const cwd = fixture();
+    const file = "pnpm-workspace.yaml";
+    write(cwd, file, workspace);
+    const base = save(cwd);
+    const next = workspace.replace("15.0.3", "15.0.4");
+    for (const content of [
+      next + "  added: 1.0.0\n",
+      next.replace("  other: ^1.0.0\n", ""),
+      next.replace("workbox-build>glob", "glob"),
+      next.replace("^1.0.0", "~1.0.1"),
+      next.replace("true", "false"),
+      next.replace("60", "0"),
+      next + "minimumReleaseAgeExclude:\n  - package\n",
+      next + "otherSetting: true\n",
+    ]) {
+      write(cwd, file, content);
+      expect(() => run([], cwd), content).toThrow("tooling:");
+    }
+    const head = save(cwd);
+    expect(() => run(["--base", base, "--head", head], cwd)).toThrow(
+      "tooling:",
+    );
+    for (const yaml of [
+      workspace + "  'other': 1.0.0\n",
+      workspace.replace("'@scope/tool'", "@scope/tool"),
+      workspace.replace("overrides:", "overrides: &shared"),
+      workspace.replace("overrides:", "overrides: |"),
+    ]) {
+      write(cwd, file, yaml);
+      save(cwd);
+      write(cwd, file, yaml.replace("15.0.3", "15.0.4"));
+      expect(() => run([], cwd), yaml).toThrow("tooling:");
+    }
+  });
+
+  it("only exempts content changes to existing regular lockfiles with the same mode", () => {
+    const cwd = fixture();
+    const file = "pnpm-lock.yaml";
+    write(cwd, file, "packages: {}\n");
+    expect(() => run([], cwd)).toThrow("tooling:");
+    save(cwd);
+    write(cwd, file, "packages: {test@1.0.0: {}}\n");
+    expect(run([], cwd)).toContain("passed (0 affected");
+    git(cwd, "add", file);
+    git(cwd, "update-index", "--chmod=+x", file);
+    expect(() => run(["--staged"], cwd)).toThrow("tooling:");
+    const oid = git(cwd, "rev-parse", `:${file}`);
+    git(cwd, "update-index", "--cacheinfo", `120000,${oid},${file}`);
+    expect(() => run(["--staged"], cwd)).toThrow("tooling:");
+    fs.rmSync(path.join(cwd, file));
+    expect(() => run([], cwd)).toThrow("tooling:");
+  });
+
+  it("keeps mixed UI and tooling changes in scope and binds tooling to final versions", () => {
+    const cwd = fixture();
+    write(cwd, "package.json", JSON.stringify(manifest));
+    const base = save(cwd);
+    write(cwd, "package.json", JSON.stringify(upgraded));
+    write(cwd, "src/App.tsx", "changed");
+    expect(() => run([], cwd)).toThrow("ui:");
+    write(cwd, "docs/UI_DESIGN_SPEC.md", "updated UI");
+    expect(run([], cwd)).toContain("passed (1 affected");
+    write(cwd, "release.ps1", "changed");
+    expect(() => run([], cwd)).toThrow("tooling:");
+    assess(cwd, "tooling");
+    const assessed = save(cwd);
+    expect(run(["--base", base, "--head", assessed], cwd)).toContain(
+      "passed (2 affected",
+    );
+    write(
+      cwd,
+      "package.json",
+      JSON.stringify({ ...upgraded, devDependencies: { test: "~1.0.2" } }),
+    );
+    expect(run([], cwd)).toContain("passed (0 affected");
+    const head = save(cwd);
+    expect(() => run(["--base", base, "--head", head], cwd)).toThrow(
+      "tooling:",
+    );
+  });
+
   it("accepts a pinned Checkout update in the actual CI workflow without a documentation change", () => {
     const cwd = fixture();
     const file = ".github/workflows/ci.yml";
