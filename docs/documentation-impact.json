@@ -14,8 +14,8 @@
       "reason": "本次 settings 分组把设置持久化与临时图片队列拆为 store 内部实现模块，useStore 保留统一对外入口；持久化字段、版本、迁移与合并语义、上传准入、累计像素及对象 URL 生命周期未变，架构说明与修改指南的现有描述仍然准确。"
     },
     "tooling": {
-      "sourceFingerprint": "daa21f4210c76c0bf9c3ca3889423ca1291375ee3b62b1fb643f54f0d1544d45",
-      "reason": "本次仅升级 pnpm 12.26.0 → 12.28.0、framer-motion 15.0.1 → 15.0.2、lucide-react 1.88.0 → 1.89.0、semantic-release 26.0.1 → 26.0.2、vite 8.4.1 → 8.4.2 并同步 pnpm-lock.yaml 的传递依赖；package.json 的版本约束仍是原有区间收紧，engines 与命令脚本、hooks、CI 配置未变，开发指南、发布流程与中英文 README 的安装、验证和发版说明仍准确，无需改动说明文档。"
+      "sourceFingerprint": "3cbfc481fb51e7ca07b7409bedc3be12238c2ba5f9712567b59a81e110df3b6f",
+      "reason": "本次升级 packageManager 12.28.0 到 12.29.0，新增 pnpm-workspace.yaml 顶层 overrides 将 workbox-build 的 glob 临时固定到 15.0.3，并同步 lockfile 与 5 项依赖版本；engines、脚本、hooks、CI 与发版流程未变，开发指南、发布流程与中英文 README 的安装、验证和发版说明仍准确。普通依赖版本更新按新豁免规则无需评估，tooling 指纹按本批最终源码刷新。"
     }
   }
 }

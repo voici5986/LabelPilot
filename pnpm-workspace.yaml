@@ -1,3 +1,5 @@
 allowBuilds:
   core-js: true
   esbuild: true
+overrides:
+  "workbox-build>glob": "15.0.3"
